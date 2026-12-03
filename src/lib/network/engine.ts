@@ -790,6 +790,7 @@ export function updateDevice(
       | "routes"
       | "ipRouting"
       | "stpPriority"
+      | "hostFirewall"
     >
   >,
 ): LabState {
