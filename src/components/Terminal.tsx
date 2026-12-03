@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { completeLine } from "@/lib/cli-complete";
 
-type Line = { kind: "in" | "out" | "sys"; text: string };
+type Line = { kind: "in" | "out" | "sys" | "err" | "warn"; text: string };
+
+/** Colori della console: classico (CMD/bash) oppure PowerShell blu. */
+export type TerminalTheme = "classic" | "powershell";
 
 export function Terminal({
   prompt,
@@ -12,8 +15,13 @@ export function Terminal({
   getCompletions,
   accent = "#4ade80",
   background = "#0b1220",
+  getPrompt,
+  theme = "classic",
 }: {
   prompt: string;
+  /** Prompt che cambia (es. PowerShell dopo cd): letto a ogni disegno */
+  getPrompt?: () => string;
+  theme?: TerminalTheme;
   welcome: string[];
   onCommand: (line: string) => { output: string; clear?: boolean };
   /** Dizionario dinamico (modo CLI / OS). Tab completa abbreviazioni stile Cisco/bash. */
@@ -21,6 +29,7 @@ export function Terminal({
   accent?: string;
   background?: string;
 }) {
+  const shownPrompt = getPrompt ? getPrompt() : prompt;
   const [lines, setLines] = useState<Line[]>(() =>
     welcome.map((text) => ({ kind: "sys" as const, text })),
   );
@@ -37,7 +46,7 @@ export function Terminal({
 
   function submit(raw: string) {
     const value = raw.replace(/\r/g, "");
-    setLines((prev) => [...prev, { kind: "in", text: `${prompt} ${value}` }]);
+    setLines((prev) => [...prev, { kind: "in", text: `${shownPrompt} ${value}` }]);
     if (value.trim()) {
       setHistory((h) => [value, ...h].slice(0, 50));
     }
@@ -50,9 +59,19 @@ export function Terminal({
       return;
     }
     if (result.output) {
+      const out = result.output.split("\n");
       setLines((prev) => [
         ...prev,
-        ...result.output.split("\n").map((text) => ({ kind: "out" as const, text })),
+        ...out.map((text, i): Line => {
+          if (theme === "powershell") {
+            // errori in rosso e avvisi in giallo, come nella console vera
+            if (out[i + 1]?.startsWith("In riga:") || /^(In riga:\d|\+ |    \+ )/.test(text)) {
+              return { kind: "err", text };
+            }
+            if (/^(AVVISO|WARNING):/.test(text)) return { kind: "warn", text };
+          }
+          return { kind: "out", text };
+        }),
       ]);
     }
   }
@@ -82,7 +101,7 @@ export function Terminal({
       if (doubleTab || !prev || prev.value !== input) {
         setLines((linesPrev) => [
           ...linesPrev,
-          { kind: "in" as const, text: `${prompt} ${input}` },
+          { kind: "in" as const, text: `${shownPrompt} ${input}` },
           ...result.suggestions!.map((text) => ({
             kind: "sys" as const,
             text: `  ${text}`,
@@ -106,18 +125,28 @@ export function Terminal({
           <div
             key={i}
             className={
-              line.kind === "in"
-                ? "text-sky-200"
-                : line.kind === "sys"
-                  ? "text-slate-400"
-                  : "whitespace-pre-wrap text-emerald-300/90"
+              line.kind === "err"
+                ? "whitespace-pre-wrap text-[#ff6b6b]"
+                : line.kind === "warn"
+                  ? "whitespace-pre-wrap text-[#f5d76e]"
+                  : theme === "powershell"
+                    ? line.kind === "sys"
+                      ? "text-[#c8d3e6]"
+                      : "whitespace-pre-wrap text-[#eeedf0]"
+                    : line.kind === "in"
+                      ? "text-sky-200"
+                      : line.kind === "sys"
+                        ? "text-slate-400"
+                        : "whitespace-pre-wrap text-emerald-300/90"
             }
           >
             {line.text || "\u00a0"}
           </div>
         ))}
         <div className="flex items-center gap-2">
-          <span className="shrink-0 text-amber-200">{prompt}</span>
+          <span className={`shrink-0 ${theme === "powershell" ? "text-[#eeedf0]" : "text-amber-200"}`}>
+            {shownPrompt}
+          </span>
           <input
             ref={inputRef}
             value={input}

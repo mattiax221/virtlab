@@ -54,6 +54,13 @@ export const HORIZON_LABELS = {
 /** Dal primo commit all’ultimo (ordine cronologico). */
 export const releases: ChangelogEntry[] = [
   {
+    sha: "PENDING",
+    date: "2026-12-03",
+    title: "PowerShell sui PC e server Windows",
+    detail:
+      "Nuova icona PowerShell sul desktop di ogni dispositivo Windows (PC, laptop, server). Console blu in stile Windows PowerShell 5.1 con oltre 80 cmdlet: rete (Get-NetIPConfiguration, Get-NetAdapter, New-NetIPAddress, Set-NetIPInterface -Dhcp, Set-DnsClientServerAddress, Get-NetRoute, Get-NetNeighbor, Test-Connection, Test-NetConnection -Port/-TraceRoute, Resolve-DnsName, Invoke-WebRequest), firewall (Get/Set-NetFirewallProfile, New-NetFirewallRule), servizi del server (Stop-Service W3SVC spegne il sito web), file (ls, cd, cat, New-Item, Set-Content), pipeline (Where-Object, Select-Object, Sort-Object, Format-Table, Measure-Object, findstr), variabili, Get-Help e Get-Command. Errori in rosso e avvisi in giallo come nella console vera. Aggiunti anche tracert (Windows) e traceroute (Linux).",
+  },
+  {
     sha: "6dc4bb4",
     date: "2026-10-27",
     title: "Inizializzazione progetto",

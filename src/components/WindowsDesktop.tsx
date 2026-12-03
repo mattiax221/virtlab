@@ -39,6 +39,7 @@ import { PrintClient } from "./PrintClient";
 import { RemoteDesktop } from "./RemoteDesktop";
 import { ServerServices } from "./ServerServices";
 import { Terminal } from "./Terminal";
+import { PS_COMPLETIONS, powershellPrompt, runPowerShell } from "@/lib/network/powershell";
 import { TextEditor } from "./TextEditor";
 import { TrafficGenerator } from "./TrafficGenerator";
 import { VpnClient } from "./VpnClient";
@@ -49,6 +50,7 @@ import { useLabState } from "./LabStateContext";
 type AppId =
   | "ipconfig"
   | "cmd"
+  | "powershell"
   | "terminal"
   | "browser"
   | "wireless"
@@ -71,6 +73,7 @@ type AppId =
 type IconKind =
   | "ip"
   | "cmd"
+  | "powershell"
   | "terminal"
   | "browser"
   | "wireless"
@@ -101,6 +104,7 @@ type Shortcut = {
 const SHORTCUTS_WIN: Shortcut[] = [
   { id: "ipconfig", label: "IP Configuration", icon: "ip" },
   { id: "cmd", label: "Command Prompt", icon: "cmd" },
+  { id: "powershell", label: "PowerShell", icon: "powershell" },
   { id: "terminal", label: "Terminal", icon: "terminal" },
   { id: "browser", label: "Web Browser", icon: "browser" },
   { id: "wireless", label: "PC Wireless", icon: "wireless" },
@@ -177,7 +181,7 @@ export function WindowsDesktop({
     stateRef.current = updated;
     setState(updated);
     // Chiudi shell aperta così riparte col prompt giusto
-    if (app === "cmd" || app === "terminal") setApp(null);
+    if (app === "cmd" || app === "terminal" || app === "powershell") setApp(null);
   }
 
   useEffect(() => {
@@ -342,7 +346,11 @@ export function WindowsDesktop({
           {app && (
             <div
               className={`relative z-10 m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded border shadow-xl sm:m-4 ${
-                app === "physical" || app === "cmd" || app === "terminal" || app === "ssh"
+                app === "physical" ||
+                app === "cmd" ||
+                app === "terminal" ||
+                app === "powershell" ||
+                app === "ssh"
                   ? "border-slate-600 bg-[#0b1220]"
                   : "border-slate-400/80 bg-[#f0f0f0]"
               }`}
@@ -474,6 +482,34 @@ export function WindowsDesktop({
                         }
                         return runPcCommand(line, makeCtx());
                       }}
+                    />
+                  </div>
+                </>
+              )}
+              {app === "powershell" && !isLinux && (
+                <>
+                  <PanelTitle dark onClose={() => setApp(null)}>
+                    {`Windows PowerShell — ${live.name}`}
+                  </PanelTitle>
+                  <div className="min-h-0 flex-1">
+                    <Terminal
+                      key={`ps-${device.id}`}
+                      theme="powershell"
+                      prompt="PS C:\\Users\\Studente>"
+                      getPrompt={() => powershellPrompt(device.id)}
+                      accent="#eeedf0"
+                      background="#012456"
+                      welcome={[
+                        "Windows PowerShell",
+                        "Copyright (C) Microsoft Corporation. Tutti i diritti riservati.",
+                        "",
+                        "Prova la nuova PowerShell multipiattaforma https://aka.ms/pscore6",
+                        "",
+                        `NetLab · ${live.name} · Get-Help per iniziare · Tab completa i cmdlet`,
+                        "",
+                      ]}
+                      getCompletions={() => PS_COMPLETIONS}
+                      onCommand={(line) => runPowerShell(line, makeCtx())}
                     />
                   </div>
                 </>
@@ -675,6 +711,14 @@ function DesktopGlyph({ kind }: { kind: IconKind }) {
         <svg {...common}>
           <rect x="7" y="10" width="34" height="26" rx="2" fill="#1e3a5f" />
           <path d="M14 20l5 4-5 4M22 28h10" stroke="#e8f4ff" />
+        </svg>
+      );
+    case "powershell":
+      return (
+        <svg {...common}>
+          <path d="M12 11h28l-4 26H8z" fill="#2671be" stroke="#0b2d4d" />
+          <path d="M16 18l8 5.5-10 6.5" stroke="#ffffff" strokeWidth="2.6" />
+          <path d="M24 31h9" stroke="#ffffff" strokeWidth="2.6" />
         </svg>
       );
     case "terminal":

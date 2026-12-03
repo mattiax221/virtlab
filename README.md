@@ -10,7 +10,10 @@ Laboratorio stile **Cisco Packet Tracer** nel browser.
   `Pannello di controllo \ Rete e Internet \ Connessioni di rete`
   → Proprietà adattatore → TCP/IPv4 (IP statico come in Windows)
 - Desktop PT-like: **Web Browser**, **Text Editor**, **Traffic Generator**, Prompt, Physical
-- Prompt dei comandi: `ipconfig`, `ping`, `nslookup`, `http`, `ftp`, …
+- Prompt dei comandi: `ipconfig`, `ping`, `tracert`, `nslookup`, `http`, `ftp`, …
+- **PowerShell** su ogni host Windows: `Get-NetIPConfiguration`, `New-NetIPAddress`,
+  `Test-NetConnection www.lab -Port 80`, `Resolve-DnsName`, `Get-Service`, pipeline
+  (`Where-Object`, `Select-Object`, `Format-Table`), `Get-Help` e `Get-Command`
 - **L2 switch (Cisco-like)**: LED porte, VLAN access/trunk, `show vlan brief`,
   `show mac address-table`, `show interfaces status`, isolamento tra VLAN
 - **Inter-VLAN**: router-on-a-stick (`interface Gi0/0.10` + `encapsulation dot1Q`)

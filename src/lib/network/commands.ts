@@ -535,6 +535,12 @@ export function runLinuxCommand(
     return { output: res.message };
   }
 
+  if (lower === "traceroute" || lower.startsWith("traceroute ") || lower.startsWith("tracepath ")) {
+    const target = parts.filter((p) => !p.startsWith("-"))[1];
+    if (!target) return { output: "Uso: traceroute <indirizzo|nome>" };
+    return { output: tracert(ctx, target, "linux") };
+  }
+
   if (lower.startsWith("ping ")) {
     const target = parts[1];
     if (!target) return { output: "Uso: ping <indirizzo|nome>" };
@@ -700,6 +706,56 @@ export function runLinuxCommand(
 }
 
 /** Shell end-host: Windows CMD o Linux bash in base a `device.hostOs`. */
+/** tracert di Windows: un passo per ogni router attraversato. */
+function tracert(ctx: CommandContext, target: string, os: "windows" | "linux" = "windows"): string {
+  let ip = target;
+  if (!isValidIp(target)) {
+    const r = resolveDnsQuery(ctx.state, ctx.deviceId, target);
+    ctx.setState(r.state);
+    ctx = { ...ctx, state: r.state };
+    if (!r.ip) {
+      return `Impossibile risolvere il nome di sistema di destinazione ${target}.`;
+    }
+    ip = r.ip;
+  }
+  const { result, state } = runPing(ctx.state, ctx.deviceId, ip, 1);
+  ctx.setState(state);
+  const label = ip === target ? ip : `${target} [${ip}]`;
+  if (os === "linux") {
+    const out = [`traceroute to ${target} (${ip}), 30 hops max, 60 byte packets`];
+    result.hops.slice(1).forEach((h, i) => {
+      const ms = (i * 2 + 0.4).toFixed(3);
+      out.push(` ${String(i + 1).padStart(2)}  ${h.ip} (${h.ip})  ${ms} ms  ${ms} ms  ${ms} ms`);
+    });
+    if (!result.ok) {
+      const n = result.hops.length;
+      for (let k = n; k < n + 3; k++) out.push(` ${String(k).padStart(2)}  * * *`);
+      out.push(`(NetLab) ${result.reason ?? "nessuna risposta"}`);
+    }
+    return out.join("\n");
+  }
+  const lines = [
+    "",
+    `Traccia instradamento verso ${label}`,
+    "su un massimo di 30 punti di passaggio:",
+    "",
+  ];
+  const hops = result.hops.slice(1);
+  hops.forEach((h, i) => {
+    const ms = i === 0 ? "<1 ms" : `${i * 2 + 1} ms`;
+    const col = ms.padStart(6);
+    lines.push(`  ${String(i + 1).padStart(2)}  ${col}  ${col}  ${col}  ${h.ip}`);
+  });
+  if (!result.ok) {
+    for (let k = hops.length + 1; k <= hops.length + 3; k++) {
+      lines.push(`  ${String(k).padStart(2)}     *        *        *     Richiesta scaduta.`);
+    }
+    lines.push("", `Motivo (NetLab): ${result.reason ?? "nessuna risposta"}`);
+  }
+  lines.push("", "Traccia completata.");
+  return lines.join("\n");
+}
+
 export function runPcCommand(
   raw: string,
   ctx: CommandContext,
@@ -750,6 +806,12 @@ export function runPcCommand(
     const res = requestDhcp(ctx.state, ctx.deviceId, iface.id);
     ctx.setState(res.state);
     return { output: res.message };
+  }
+
+  if (lower === "tracert" || lower.startsWith("tracert ")) {
+    const target = parts.filter((p) => !p.startsWith("-") && !p.startsWith("/"))[1];
+    if (!target) return { output: "Uso: tracert <indirizzo|nome>" };
+    return { output: tracert(ctx, target) };
   }
 
   if (lower.startsWith("ping ")) {
