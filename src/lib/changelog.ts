@@ -54,7 +54,7 @@ export const HORIZON_LABELS = {
 /** Dal primo commit all’ultimo (ordine cronologico). */
 export const releases: ChangelogEntry[] = [
   {
-    sha: "PENDING",
+    sha: "3a95e18",
     date: "2026-12-03",
     title: "PowerShell sui PC e server Windows",
     detail:
